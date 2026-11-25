@@ -17,4 +17,5 @@ The project material is structured around several key topics of virtual reality 
 - [Animations](animations/)
 - [NPCs - TBD]()
 - [Rendering, Lighting & VFX](rendering-lighting-vfx/)
+- [Audio](audio/)
 - [Optimization & Builds - TBD]()
