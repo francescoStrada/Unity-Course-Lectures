@@ -9,7 +9,7 @@ An introduction to the main concepts associated with audio in Unity is covered i
 
 In this page you can find an overview of the [project contents](#project-material) and a [map of the lecture](#from-one-sound-to-a-whole-soundscape) that tells where each concept lives in the project.
 
-> **Note:** the video was recorded before the project moved to **Unity 6.3**. The two scenes keep the names used in the video and work as they are. The `AudioManager` script still reads the keyboard with the legacy `Input` class, which keeps working because the project is set to use **both** input systems (*Project Settings > Player > Active Input Handling*).
+> **Note:** the video was recorded before the project moved to **Unity 6.3**. The two scenes keep the names used in the video and work as they are. The `AudioManager` script still reads the keyboard with the legacy `Input` class, which keeps working because the project is set to use **both** input systems (*Project Settings > Player > Active Input Handling*). The Console shows a warning about the Input Manager being deprecated: it is expected.
 
 ## Project Material
 
@@ -23,13 +23,22 @@ All the videos refer to scenes and scripts contained in the "Assets/\_Audio" fol
 
 ### 00_Audio
 
-This scene shows the building blocks of **spatial audio**: an Audio Source that plays a clip from a position in the world, and the Audio Listener that hears it. Press Play, click inside the Game view and walk around with the first person controller (`InteractableFPSController`, the same prefab used in the Scripting scenes).
+![The scene seen from above: the range circle of the explosion source, the player start and the door](imgs/audio-00-explosion-range.png)
+
+This scene shows the building blocks of **spatial audio**: an Audio Source that plays a clip from a position in the world, and the Audio Listener that hears it. Press Play, click inside the Game view and walk around with the first person controller (`InteractableFPSController`, the same prefab used in the Scripting scenes). The picture above is the scene seen from above (the labels are added by hand).
+
+<blockquote class="callout callout_default" theme="">
+<p>When you press Play, only the <b>door</b> makes a sound. The objects <code>Explosion</code> and <code>HER_Voice</code> are <b>disabled</b> in the Hierarchy: tick the checkbox at the top of their Inspector to switch them on, then press Play.</p> </blockquote>
 
 The scene has three Audio Sources:
 
-- **`Explosion_AudioSource`**: plays the explosion clip (`156031__iwiploppenisse__explosion`) in a **loop**. It is a fully **3D** source (*Spatial Blend* set to 1) with a **Custom** volume rolloff, a **Min Distance** of 3 and a **Max Distance** of about 29 units. Walk towards it and away from it and listen to how the volume follows the curve: select the object and look at the gizmo in the Scene view, which draws the two spheres of the Min and Max Distance. Open the *3D Sound Settings* and edit the rolloff curve while the scene is playing to hear the difference.
-- **`HER_AudioSource`**: plays a voice clip (`HER.mp3`) in a loop, with a Min Distance of 2 and a Max Distance of 10. The script `ObjectRotation` makes the object **orbit** around its parent (`HER_Voice`) at 20 degrees per second. Stand near the parent with headphones on: because the source is spatialized, you hear the voice moving around your head.
+- **`Explosion_AudioSource`** (child of `Explosion`): plays the explosion clip (`156031__iwiploppenisse__explosion`) in a **loop**. It is a fully **3D** source (*Spatial Blend* set to 1) with a **Custom** volume rolloff and a **Max Distance** of about 29 units. Beyond that distance you hear nothing, and the player starts 35 units away from it (the dashed line in the picture): walk towards the green cube to enter its range and hear the volume follow the curve. Select the object and look at the Scene view: the gizmo draws the sphere of the Max Distance. Edit the rolloff curve while the scene is playing to hear the difference.
+- **`HER_AudioSource`** (child of `HER_Voice`): plays a voice clip (`HER.mp3`) in a loop, with a Min Distance of 2 and a Max Distance of 10. The script `ObjectRotation` makes the object **orbit** around its parent `HER_Voice` at 20 degrees per second. Walk to the centre of the orbit with headphones on: because the source is spatialized, you hear the voice moving around your head.
 - **The door's Audio Source**: has no clip assigned in the Inspector. The clip is chosen by a script, as described below.
+
+![The Inspector of the explosion Audio Source](imgs/audio-00-audio-source-inspector.png)
+
+The picture shows the settings of the explosion source. The *Spatial Blend* slider goes from **2D** (the sound ignores the position and is heard the same everywhere, like music or a menu click) to **3D** (volume and left/right balance depend on where the source is, relative to the listener). With a **Custom Rolloff** the *Min Distance* is not used (Unity writes "Controlled by curve"): the volume is read from the curve. With the other two rolloffs the sound is at full volume up to the Min Distance: with **Logarithmic** it then drops quickly, as sounds do in the real world, and stops getting quieter at the Max Distance (it does not necessarily become silent), while with **Linear** it fades evenly and is silent at the Max Distance. The first field takes the clip, and it is labelled *Audio Generator* in Unity 6.3.
 
 For the details on the settings see the Unity manual pages about the [Audio Source](https://docs.unity3d.com/6000.3/Documentation/Manual/class-AudioSource.html) and the [Audio Listener](https://docs.unity3d.com/6000.3/Documentation/Manual/class-AudioListener.html).
 
@@ -38,7 +47,7 @@ For the details on the settings see the Unity manual pages about the [Audio Sour
 
 #### Triggering a sound from an event
 
-The door of the scene is the `Door_Opener` prefab of the Scripting material, with the script `DoorAudio` (`Assets/_Audio/Scripts`) on top. The door raises the event `DoorRotating` every time it starts to rotate, passing `true` when it is opening and `false` when it is closing. `DoorAudio` subscribes to it and picks the clip:
+The door of the scene is the `Door_Opener` prefab of the Scripting material, with the script `DoorAudio` (`Assets/_Audio/Scripts`) on top. To open it, walk into the doorway (the door has a trigger) or point at it and interact. The door raises the event `DoorRotating` every time it starts to rotate, passing `true` when it is opening and `false` when it is closing. `DoorAudio` subscribes to it and picks the clip:
 
 ```csharp
 private void PlayDoorAudio(bool isOpening)
@@ -52,28 +61,44 @@ private void PlayDoorAudio(bool isOpening)
 }
 ```
 
-The two clips are fields of the script, assigned in the Inspector: in this scene `_openingSound` is `364922__matrixxx__door-opening` and `_closingSound` is the explosion clip, so replace it with a better one when you try it. The script does not know anything about how the door opens: it only listens to its event. This is the pattern asked by assignment 4, where a responsive object reacts to the player with a sound.
+![The DoorAudio component with the two clip slots](imgs/audio-00-door-audio-inspector.png)
+
+The two clips are fields of the script, assigned in the Inspector: in this scene *Opening Sound* is `364922__matrixxx__door-opening` (a very short clip, about 0.4 seconds) and *Closing Sound* is the explosion clip, so replace it with a better one when you try it. The script does not know anything about how the door opens: it only listens to its event. This is the pattern asked by assignment 4, where a responsive object reacts to the player with a sound.
 
 A single Audio Source plays **one clip at a time**: `Play` on a source that is already playing restarts it, and changing the `clip` cuts the previous one. For short sounds that may overlap (footsteps, impacts, a clicking button) use [`PlayOneShot`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioSource.PlayOneShot.html) instead, which layers the new clip over what is already playing, or spread the sounds over several Audio Sources. See also [`AudioSource.Play`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioSource.Play.html).
 
 ### 01_Audio_Mixer
 
-The same environment, now with an **Audio Mixer**. A mixer works like the tracks of a multitrack recorder: every Audio Source is sent to a **group** (a channel), and the volume, the effects and the mute of each group can be changed in one place. The mixer of the project is `SampleAudioMixer`, with this structure:
+The same environment, now with an **Audio Mixer**, and with all the objects enabled: when you press Play you hear the soundtrack, the voice and the explosion together, and the door still reacts to the player. The soundtrack, the voice and the explosion are **2D** sources (the mixer is about the balance, not about the position), and only the door is 3D.
+
+A mixer works like the tracks of a multitrack recorder: every Audio Source is sent to a **group** (a channel), and the volume, the effects and the mute of each group can be changed in one place. The mixer of the project is `SampleAudioMixer`, with this structure:
 
 | Group | What goes into it |
 | --- | --- |
 | `Master` | The parent of all the others. |
-| `Soundtrack` | The `Soundtrack` Audio Source, which plays the music (`Her_OST_Sleepwalker`) as a **2D** sound: the music has no position, so it does not change with the distance. |
+| `Soundtrack` | The `Soundtrack` Audio Source, which plays the music (`Her_OST_Sleepwalker`). |
 | `Voice` | The `HER_Voice` source. |
 | `EnvironmentEffects` | The `Explosion` source and the door, the sounds that belong to the world. |
 
-An Audio Source is connected to a group through its **Output** field. Open the mixer with **Window > Audio > Audio Mixer** and press Play: the meters of the groups move, and you can mute (**M**), solo (**S**) or bypass the effects (**B**) of any group while the scene is running.
+An Audio Source is connected to a group through its **Output** field. Open the mixer with **Window > Audio > Audio Mixer** and select `SampleAudioMixer` in the Project window.
+
+![The Audio Mixer window with its snapshots and groups](imgs/audio-01-mixer-window.png)
+
+On the left you can see the **Snapshots** (the star marks the one that is active when the scene starts) and the **Groups**. Every group is a strip with a fader that sets its volume in decibels, the buttons to mute (**M**), solo (**S**) or bypass the effects (**B**) of the group, and a list of effects (here only the *Attenuation* that every group has). While the scene is playing, the meters of the groups move. The *Exposed Parameters (0)* menu at the top right is empty: none of the mixer values is reachable from a script by name yet (a volume slider in the UI would need one).
 
 For the details see the Unity manual pages about the [Audio Mixer](https://docs.unity3d.com/6000.3/Documentation/Manual/AudioMixer.html) and its [overview](https://docs.unity3d.com/6000.3/Documentation/Manual/AudioMixerOverview.html).
 
 #### Snapshots
 
 The mixer has three **snapshots**: `Soundtrack`, `Environment` and `Voice`. A snapshot is a saved copy of the settings of all the groups (their volumes and their effects), and the reason why they exist is that the balance between the sounds of an application changes with the moment: when a character speaks you want the music lower, in a calm moment you want the environment in the foreground.
+
+![The faders of the groups in the three snapshots](imgs/audio-01-mixer-snapshots.png)
+
+The picture shows the faders of the same four groups in each snapshot:
+
+- **`Soundtrack`**: only the music is heard (0 dB), the voice and the environment are at -80 dB, which is silence.
+- **`Voice`**: the voice is slightly boosted (+2 dB) and the music goes down to -33 dB, so that it stays as a background.
+- **`Environment`**: only the environment sounds are heard (-5 dB), the music and the voice are silent.
 
 The scene has an `AudioManager` object with the script of the same name, which holds a reference to the mixer and moves between the snapshots when you press **1**, **2** or **3**, with a transition of four seconds:
 
@@ -95,7 +120,7 @@ private void Update()
 }
 ```
 
-[`FindSnapshot`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Audio.AudioMixer.FindSnapshot.html) looks a snapshot up **by name**, and [`TransitionTo`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Audio.AudioMixerSnapshot.TransitionTo.html) blends the current settings into the ones of the snapshot over the given time in seconds, so the change is smooth instead of a cut. Press the keys while the music plays and listen to how the groups cross-fade. Select a snapshot in the mixer window, change the volumes of the groups and press the keys again to define your own balance.
+[`FindSnapshot`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Audio.AudioMixer.FindSnapshot.html) looks a snapshot up **by name**, and [`TransitionTo`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Audio.AudioMixerSnapshot.TransitionTo.html) blends the current settings into the ones of the snapshot over the given time in seconds, so the change is smooth instead of a cut. Press the keys while the scene plays and listen to how the groups cross-fade. Select a snapshot in the mixer window, change the faders and press the keys again to define your own balance.
 
 ## From one sound to a whole soundscape
 
@@ -110,7 +135,11 @@ The lecture goes from one sound to a whole environment. The table tells which sc
 | Making it feel real | Reverb, the occlusion problem, spatializer plugins | Not in the project. See [Audio Reverb Zone](https://docs.unity3d.com/6000.3/Documentation/Manual/class-AudioReverbZone.html) and the [Audio Spatializer SDK](https://docs.unity3d.com/6000.3/Documentation/Manual/AudioSpatializerSDK.html). Walls do **not** muffle the sound by default |
 | Beyond Unity | Audio middleware such as FMOD and Wwise | Not in the project |
 
-The import settings of the four clips of the project are the defaults (*Decompress On Load* and *Vorbis*, no force to mono). They are fine for a project of this size, but they are a good place to experiment: compare the memory used by the clips in the **Profiler** after changing the load type of the soundtrack to *Streaming*.
+### The import settings of the clips
+
+The four clips of the project use the default import settings: they are all **stereo**, with the **Decompress On Load** load type and the **Vorbis** compression format. With *Decompress On Load* the clip is stored in memory as uncompressed audio, which is cheap for the processor but not for memory. Counting 16 bits per sample, the 3 minute soundtrack (`Her_OST_Sleepwalker`, 197 seconds) takes about **38 MB**, the voice (`HER`, 74 seconds) about 13 MB and the explosion (8 seconds) about 1.4 MB. The door sound (0.4 seconds) takes less than 0.1 MB.
+
+A long clip is the typical case where the default is not the best choice. Select `Her_OST_Sleepwalker` in the Project window and look at the import settings in the Inspector: with the **Streaming** load type the clip is read from the disk while it plays, and it takes very little memory. Short sounds that play often (the door, the explosion) are better kept in memory. You can compare the numbers in the **Profiler**, in the *Audio* module, after changing the load type and pressing *Apply*.
 
 ## Credits
 
