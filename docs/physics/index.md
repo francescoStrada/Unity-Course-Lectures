@@ -19,6 +19,11 @@ All the videos refer to scenes and scripts contained in the "Assets/\_Physics" f
 - [03-Explosions](#03-explosions)
 - [04-Rigidbody-Movement](#04-rigidbody-movement)
 - [05-Collision-Matrix](#05-collision-matrix)
+- [06-Static-Dynamic-Kinematic](#06-static-dynamic-kinematic)
+- [07-Force-Modes](#07-force-modes)
+- [08-Moving-Bodies](#08-moving-bodies)
+
+Scenes 00 to 05 are the ones used in the videos. Scenes 06 to 08 were added later, for the Unity 6 version of the lecture, and are not covered by a video.
 
 <blockquote class="callout callout_default" theme="">
 <p>Most of the scenes in the Physics collection are intended to be viewed from the <b>Scene</b> tab of the Unity Editor as the Camera is not correctly positioned. Thus, simply press play in the editor and then navigate the environment in the <b>Scene</b> view.</p> </blockquote>
@@ -93,3 +98,48 @@ This controller moves using the [CharacterController](https://docs.unity3d.com/M
 This scene is the same as the previous but the purple cubes are assigned to a specific [Layer](https://docs.unity3d.com/Manual/Layers.html) named *NoCollision* which prevents objects to collide with them. This is achieved by setting the [**collision matrix**](https://docs.unity3d.com/Manual/LayerBasedCollision.html) which can be accessed in the Unity menu bar, go to **Edit** > **Project Settings**, then select the **Physics** category to open the [Physics](https://docs.unity3d.com/Manual/class-PhysicsManager.html) window. From there scroll down and you can select which layers on the Collision Matrix will interact with the other layers by checking them.
 
 ![](imgs/physics-05-collision-matrix-example.png)
+
+### 06-Static-Dynamic-Kinematic
+
+![](imgs/physics-06-static-dynamic-kinematic.png)
+
+Four 1.2 m cubes in a row show the kinds of body a collider and a Rigidbody make, from left to right:
+
+- **Light grey, mesh only**: no collider. Everything passes through it.
+- **Slate, static**: a Box Collider and no Rigidbody. Balls bounce off it or rest on top of it, and it never moves.
+- **Red, dynamic**: a Box Collider and a Rigidbody. A ball pushes it.
+- **Amber, kinematic**: a Rigidbody with *Is Kinematic* on, moved left and right by the `KinematicSlider.cs` script with `Rigidbody.MovePosition` in `FixedUpdate`. Balls bounce off it and it carries on.
+
+The camera frames the whole scene, so this one can be watched from the **Game** view: click inside it, then press **Space** to throw two balls at each cube (one dropped from above, one thrown from the front, 1.5 s later). Press **R** to put everything back.
+
+### 07-Force-Modes
+
+![](imgs/physics-07-force-modes.png)
+
+Two crates on ice (a physics material with no friction), one of 1 kg and one of 4 kg, are pushed with the **same number**, `AddForce(2, mode)`, in each of the four [force modes](https://docs.unity3d.com/ScriptReference/ForceMode.html). Click inside the **Game** view, then:
+
+- Keys **1 to 4** choose the mode: **Force**, **Acceleration**, **Impulse**, **VelocityChange**.
+- **Space** pushes both crates. Force and Acceleration are applied in every `FixedUpdate` for one second; Impulse and VelocityChange once. **R** resets.
+
+The overlay shows each crate's speed and what the engine really pushes with. The expected speeds are 2 and 0.5 m/s with Force and with Impulse (the mass counts), and 2 and 2 m/s with Acceleration and with VelocityChange (it does not).
+
+The script is `ForceModeDemo.cs`. Its input is read in `Update` and the forces are applied in `FixedUpdate`.
+
+### 08-Moving-Bodies
+
+![](imgs/physics-08-moving-bodies.png)
+
+Three capsules, one per lane, are moved towards the same obstacles (a 1 kg block, a 5 kg block, a thick wall and a thin wall) in three different ways, handled by `CapsuleMover.cs`:
+
+- **Lane 1**: a kinematic capsule moved with `Rigidbody.MovePosition`. Nothing stops it, and it pushes whatever it meets.
+- **Lane 2**: a dynamic capsule moved with `Rigidbody.MovePosition`. The move overrides the contact response at every step, so the capsule stops dead against the heavy block and overlaps the light one.
+- **Lane 3**: a dynamic capsule steered by setting `linearVelocity`. The engine resolves the contacts: it pushes the blocks and is stopped by the walls.
+
+Click inside the **Game** view, then:
+
+- **Space** runs the capsules at 5 m/s. **F** switches to 30 m/s.
+- **C** switches *Continuous Speculative* collision detection on or off for the capsules. At 30 m/s the capsule steered by velocity passes the thin wall without it and is stopped with it, while the capsule moved with `MovePosition` passes the thin wall in both cases.
+- Keys **1 to 4** take the 1 kg block, the 5 kg block, the thick wall and the thin wall out of all three lanes, and put them back. **Compare one obstacle at a time**: with all four in, the blocks and the walls interfere and the dynamic lanes do not repeat from one run to the next (the picture above shows such a run).
+- **R** resets.
+
+At 30 m/s the `MovePosition` capsule also passes through the thick wall and both blocks.
